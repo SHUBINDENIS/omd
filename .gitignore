@@ -6,3 +6,7 @@ venv/
 .idea/
 .vscode/
 .DS_Store
+.mypy_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+final_project/laureates_cache.json

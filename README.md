@@ -5,21 +5,27 @@
 ## Требования
 
 - Python 3.10+
-- Только стандартная библиотека, зависимости не нужны
+- `basics` – только стандартная библиотека, зависимости не нужны.
+- `final_project` – зависимости из `final_project/requirements.txt` (без `pandas` и `numpy`).
 
 ## Запуск
 
+### Финальный проект (Нобелевские лауреаты)
+
 ```bash
-python basics/task_1.py
+cd final_project
+pip install -r requirements.txt
+pytest -v
+flake8 .
 ```
 
-Остальные задачи запускаются так же: `basics/task_2.py` … `basics/task_5.py`.
+Ноутбук `final_project/laureates_countries_task.ipynb` запускается из папки `final_project/`.
 
 ## Проверка стиля
 
 ```bash
 pip install flake8
-flake8 .
+flake8 final_project
 ```
 
 ## Задания
@@ -27,3 +33,4 @@ flake8 .
 | Папка | Тема |
 |---|---|
 | `basics` | Основы языка |
+| `final_project` | Финальный DS-проект: анализ Нобелевских лауреатов |
