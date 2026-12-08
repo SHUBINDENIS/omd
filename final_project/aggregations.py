@@ -2,9 +2,14 @@
 
 from collections.abc import Callable, Mapping, Sequence
 import statistics
-from typing import Any
+from typing import Any, TypeGuard
 
 Record = dict[str, Any]
+
+
+def _is_number(value: Any) -> TypeGuard[int | float]:
+    """Проверяет, что значение – int или float (исключая bool)."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def extract_numeric_values(
@@ -12,12 +17,11 @@ def extract_numeric_values(
     field: str,
 ) -> list[int | float]:
     """Возвращает список числовых значений поля (исключая None и bool)."""
-    values: list[int | float] = []
-    for record in records:
-        value = record.get(field)
-        if isinstance(value, (int, float)) and not isinstance(value, bool):
-            values.append(value)
-    return values
+    return [
+        value
+        for record in records
+        if _is_number(value := record.get(field))
+    ]
 
 
 def count_records(
@@ -68,25 +72,20 @@ def count_missing(
 ) -> dict[str, int]:
     """Считает пропуски (отсутствующий ключ, None или пустая строка)."""
     if fields is None:
-        all_fields: list[str] = []
-        seen: set[str] = set()
-        for record in records:
-            for key in record:
-                if key not in seen:
-                    seen.add(key)
-                    all_fields.append(key)
-        target_fields: Sequence[str] = all_fields
+        target_fields: Sequence[str] = list(
+            dict.fromkeys(key for record in records for key in record)
+        )
     else:
         target_fields = fields
 
-    missing: dict[str, int] = {}
-    for field in target_fields:
-        missing[field] = sum(
+    return {
+        field: sum(
             1
             for record in records
             if record.get(field) is None or record.get(field) == ''
         )
-    return missing
+        for field in target_fields
+    }
 
 
 def missing_ratios(
@@ -112,21 +111,21 @@ def top_n_by_value(
     """Возвращает топ-N пар (ключ, значение) из словаря по числовой метрике."""
     if n < 0:
         raise ValueError('Параметр n не может быть отрицательным.')
-    valid_items = [
+    valid_items: list[tuple[Any, int | float]] = [
         (key, value)
         for key, value in mapping.items()
-        if isinstance(value, (int, float)) and not isinstance(value, bool)
+        if _is_number(value)
     ]
-    ordered = sorted(
-        valid_items,
-        key=lambda item: (item[1], str(item[0])),
-        reverse=reverse,
-    )
     if reverse:
-        # При равных значениях сортируем ключи по возрастанию.
+        # При равных значениях сортируем ключи по алфавиту.
         ordered = sorted(
             valid_items,
             key=lambda item: (-item[1], str(item[0])),
+        )
+    else:
+        ordered = sorted(
+            valid_items,
+            key=lambda item: (item[1], str(item[0])),
         )
     return ordered[:n]
 
@@ -143,8 +142,7 @@ def top_n_records(
     valid_records = [
         record
         for record in records
-        if isinstance(record.get(field), (int, float))
-        and not isinstance(record.get(field), bool)
+        if _is_number(record.get(field))
     ]
     ordered = sorted(
         valid_records,

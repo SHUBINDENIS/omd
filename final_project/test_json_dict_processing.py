@@ -39,6 +39,7 @@ def test_extract_nested_value_dict_and_list() -> None:
         ['birth', 'place', 'country', 'en', 'too_deep'],
         ['items', 10],
         ['items', -10],
+        ['items', True],
         ['items', 'not_an_index'],
     ],
 )

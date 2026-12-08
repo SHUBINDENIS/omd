@@ -13,9 +13,7 @@ def process_year(year_string: str | int | None) -> int | None:
     Поддерживает неполные даты вида '1942-00-00' и '1942'. Возвращает None,
     если значение пустое, некорректное или год равен нулю.
     """
-    if year_string is None:
-        return None
-    if isinstance(year_string, bool):
+    if year_string is None or isinstance(year_string, bool):
         return None
     if isinstance(year_string, int):
         return year_string if year_string > 0 else None

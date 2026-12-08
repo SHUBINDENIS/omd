@@ -1,6 +1,7 @@
 """Утилиты для извлечения и преобразования полей из вложенных JSON-словарей."""
 
 from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 from typing import Any
 
 PathSpec = Sequence[str | int]
@@ -20,7 +21,11 @@ def extract_nested_value(obj: Any, keys: PathSpec) -> Any:
             if key not in current:
                 return None
             current = current[key]
-        elif isinstance(current, list) and isinstance(key, int):
+        elif (
+            isinstance(current, list)
+            and isinstance(key, int)
+            and not isinstance(key, bool)
+        ):
             if key < -len(current) or key >= len(current):
                 return None
             current = current[key]
@@ -83,20 +88,14 @@ def create_processor(
     config: ConfigMap,
     list_processor: bool = False,
 ) -> Callable[[Any], Any]:
-    """Создаёт функцию-процессор с предзагруженной конфигурацией.
+    """Создаёт функцию-процессор с заранее загруженным конфигом.
 
-    При ``list_processor=True`` возвращаемая функция обрабатывает список
-    словарей, иначе — один словарь.
+    При ``list_processor=True`` обрабатывает список словарей, иначе – один
+    словарь.
     """
-    if list_processor:
-        def _process_list(
-            items: list[dict[str, Any]] | None,
-        ) -> list[dict[str, Any]]:
-            return process_list_of_dicts_with_config(items, config)
-
-        return _process_list
-
-    def _process_dict(item: dict[str, Any]) -> dict[str, Any]:
-        return process_dictionary_with_config(item, config)
-
-    return _process_dict
+    processor_fn: Callable[..., Any] = (
+        process_list_of_dicts_with_config
+        if list_processor
+        else process_dictionary_with_config
+    )
+    return partial(processor_fn, config=config)

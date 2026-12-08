@@ -9,6 +9,21 @@ ConditionValue = Any | Callable[[Any], bool]
 Aggregator = Callable[[list[Record]], Any]
 
 
+def _matches_conditions(
+    record: Record,
+    conditions: dict[str, ConditionValue],
+) -> bool:
+    """Проверяет, удовлетворяет ли одна запись всем условиям фильтра."""
+    for field, expected in conditions.items():
+        actual = record.get(field)
+        if callable(expected):
+            if not expected(actual):
+                return False
+        elif actual != expected:
+            return False
+    return True
+
+
 def filter_by_conditions(
     data: Sequence[Record],
     conditions: dict[str, ConditionValue],
@@ -18,21 +33,11 @@ def filter_by_conditions(
     Значением условия может быть конкретное значение (сравнение через ``==``)
     или функция-предикат, принимающая значение поля и возвращающая bool.
     """
-    filtered: list[Record] = []
-    for record in data:
-        matched = True
-        for field, expected in conditions.items():
-            actual = record.get(field)
-            if callable(expected):
-                if not expected(actual):
-                    matched = False
-                    break
-            elif actual != expected:
-                matched = False
-                break
-        if matched:
-            filtered.append(record)
-    return filtered
+    return [
+        record
+        for record in data
+        if _matches_conditions(record, conditions)
+    ]
 
 
 def filter_by_predicate(
@@ -109,8 +114,9 @@ def explode_attribute(
             if key != list_attr
         }
         for item in nested_items:
-            row = dict(base)
-            for key, value in item.items():
-                row[f'{prefix}{key}'] = value
-            exploded.append(row)
+            if prefix:
+                nested_fields = {f'{prefix}{k}': v for k, v in item.items()}
+                exploded.append({**base, **nested_fields})
+            else:
+                exploded.append({**base, **item})
     return exploded
